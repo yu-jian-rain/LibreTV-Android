@@ -163,6 +163,9 @@ public class AnnouncementActivity extends Activity {
         // ===== 原版仓库 =====
         col.addView(originCard());
 
+        // ===== 反馈渠道 =====
+        col.addView(feedbackCard());
+
         // ===== 免责 =====
         TextView disc = new TextView(this);
         disc.setText("本应用仅聚合第三方公开接口，不存储、不制作任何视频内容。\n内容合法性由对应数据源负责。");
@@ -263,6 +266,68 @@ public class AnnouncementActivity extends Activity {
     }
 
     /** 原版仓库信息卡：可点击复制 */
+    /** 反馈渠道卡片：点击跳到 GitHub Issues */
+    private View feedbackCard() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(C_CHIP);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), C_LINE);
+        box.setBackground(bg);
+        int p = dp(16);
+        box.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(14);
+        box.setLayoutParams(lp);
+
+        TextView h = new TextView(this);
+        h.setText("反馈渠道");
+        h.setTextColor(C_ACCENT);
+        h.setTextSize(14);
+        h.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams lpH = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpH.bottomMargin = dp(10);
+        box.addView(h, lpH);
+
+        TextView line1 = new TextView(this);
+        line1.setText("GitHub Issues");
+        line1.setTextColor(C_CONTENT);
+        line1.setTextSize(15);
+        box.addView(line1);
+
+        TextView url = new TextView(this);
+        url.setText("github.com/yu-jian-rain/LibreTV-Android/issues");
+        url.setTextColor(C_ACCENT);
+        url.setTextSize(12);
+        url.setPadding(0, dp(6), 0, dp(10));
+        box.addView(url);
+
+        TextView note = new TextView(this);
+        note.setText("遇到 Bug、源失效或有功能建议，欢迎提交 Issue。\n点击此行打开反馈页面");
+        note.setTextColor(C_FAINT);
+        note.setTextSize(11);
+        note.setLineSpacing(dp(2), 1f);
+        box.addView(note);
+
+        box.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                try {
+                    android.content.Intent i = new android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(
+                                    "https://github.com/yu-jian-rain/LibreTV-Android/issues"));
+                    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        return box;
+    }
+
     private View originCard() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
