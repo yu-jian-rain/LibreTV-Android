@@ -91,7 +91,7 @@ public class AnnouncementActivity extends Activity {
         titleRow.addView(title);
 
         TextView ver = new TextView(this);
-        ver.setText("  v1.5");
+        ver.setText("  v1.0");
         ver.setTextColor(C_ACCENT);
         ver.setTextSize(15);
         ver.setTypeface(Typeface.DEFAULT_BOLD);
@@ -112,7 +112,7 @@ public class AnnouncementActivity extends Activity {
         col.addView(sub, lpSub);
 
         // ===== 卡片：本版亮点 =====
-        col.addView(card("本版更新内容 v1.5",
+        col.addView(card("本版更新内容 v1.0",
                 new String[]{
                         "内置运行环境，无需服务器即可使用",
                         "底部「点播 / 直播」一键切换",
