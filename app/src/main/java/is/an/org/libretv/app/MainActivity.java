@@ -296,7 +296,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setUserAgentString(s.getUserAgentString().replace("; wv", "")
-                + " LibreTVApp/1.5");
+                + " LibreTVApp/1.0");
 
         // 播放相关
         s.setMediaPlaybackRequiresUserGesture(false);
