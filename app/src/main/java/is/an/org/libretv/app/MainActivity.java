@@ -626,7 +626,7 @@ public class MainActivity extends Activity {
     private void showExitDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("LibreTV")
-                .setItems(new String[]{ "刷新", "关于 / 更新公告", "退出" },
+                .setItems(new String[]{ "刷新", "关于 / 更新公告", "反馈问题", "退出" },
                         new android.content.DialogInterface.OnClickListener() {
                             public void onClick(android.content.DialogInterface d, int w) {
                                 if (w == 0) {
@@ -634,12 +634,26 @@ public class MainActivity extends Activity {
                                 } else if (w == 1) {
                                     startActivity(new Intent(MainActivity.this,
                                             AnnouncementActivity.class));
+                                } else if (w == 2) {
+                                    openFeedback();
                                 } else {
                                     finish();
                                 }
                             }
                         })
                 .show();
+    }
+
+    /** 反馈问题：跳到 GitHub Issues 列表 */
+    private void openFeedback() {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://github.com/yu-jian-rain/LibreTV-Android/issues"));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            Toast.makeText(this, "无法打开浏览器", Toast.LENGTH_SHORT).show();
+        }
     }
 
     // ---------------------------------------------------------------- 旋转与销毁
