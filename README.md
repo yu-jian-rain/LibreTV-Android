@@ -159,6 +159,20 @@ GET https://api.github.com/repos/<owner>/<repo>/releases/latest
 
 ---
 
+---
+
+## 反馈
+
+| 渠道 | 地址 |
+|---|---|
+| **Bug 反馈** | [提交 Issue](https://github.com/yu-jian-rain/LibreTV-Android/issues/new?template=bug_report.md) |
+| **功能建议** | [提交 Issue](https://github.com/yu-jian-rain/LibreTV-Android/issues/new?template=feature_request.md) |
+| **全部 Issues** | [查看](https://github.com/yu-jian-rain/LibreTV-Android/issues) |
+
+反馈时建议提供：设备型号、Android 版本、复现步骤、日志（如有）。
+
+App 内入口：**退出弹窗 → 反馈问题**
+
 ## 协议
 
 AGPL-3.0-or-later
