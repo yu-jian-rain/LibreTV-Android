@@ -1,0 +1,26 @@
+# 构建产物
+build/
+out/
+*.apk
+*.aab
+*.dex
+
+# 大文件（需自行准备，见 README）
+app/src/main/assets/libretv-server.tar
+app/src/main/jniLibs/
+
+# 签名密钥
+*.jks
+*.keystore
+libretv.jks
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+
+# 临时
+*.log
+*.tmp
