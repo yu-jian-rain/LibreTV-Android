@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与 LibreTV 原版深色主题对齐 -->
+    <color name="brand_bg">#0B101A</color>
+    <color name="brand_bg_bottom">#141C29</color>
+    <color name="brand_card">#0D141F</color>
+    <color name="brand_chip">#16202E</color>
+    <color name="brand_line">#223045</color>
+    <color name="brand_fg">#E6F2FF</color>
+    <color name="brand_muted">#8599B2</color>
+    <color name="brand_faint">#7A8CA6</color>
+    <color name="brand_accent">#00B8E6</color>
+    <color name="brand_danger">#DC2626</color>
+
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brand_bg</item>
+        <item name="android:statusBarColor">@color/brand_bg</item>
+        <item name="android:navigationBarColor">@color/brand_bg</item>
+        <item name="android:colorPrimary">@color/brand_accent</item>
+        <item name="android:colorAccent">@color/brand_accent</item>
+        <item name="android:colorPrimaryDark">@color/brand_bg</item>
+        <item name="android:textColorPrimary">@color/brand_fg</item>
+        <item name="android:textColorSecondary">@color/brand_muted</item>
+    </style>
+</resources>
