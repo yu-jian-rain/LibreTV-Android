@@ -91,7 +91,7 @@ public class AnnouncementActivity extends Activity {
         titleRow.addView(title);
 
         TextView ver = new TextView(this);
-        ver.setText("  v1.0");
+        ver.setText("  v1.1");
         ver.setTextColor(C_ACCENT);
         ver.setTextSize(15);
         ver.setTypeface(Typeface.DEFAULT_BOLD);
@@ -112,19 +112,15 @@ public class AnnouncementActivity extends Activity {
         col.addView(sub, lpSub);
 
         // ===== 卡片：本版亮点 =====
-        col.addView(card("本版更新内容 v1.0",
+        col.addView(card("本版更新内容 v1.1",
                 new String[]{
-                        "内置运行环境，无需服务器即可使用",
-                        "底部「点播 / 直播」一键切换",
-                        "视频播放支持全屏（横屏沉浸式）",
-                        "适配平板：界面按屏幕宽度自动缩放",
-                        "适配 Android 15 / 16（含全面屏手势区）",
-                        "优化直播播放：修复部分频道有声音无画面",
-                        "内置 7 条点播源，开箱即可搜索",
-                        "内置 2 条直播源，支持 HLS / FLV 播放",
-                        "支持片源测速换源、自动连播、片头片尾跳过",
-                        "观看进度、搜索记录本地保存",
-                        "退出 App 时自动清理片源缓存，不占用空间"
+                        "主页精简：只保留搜索，去掉推荐与榜单",
+                        "只有搜索时才触发片源请求，减少无效流量",
+                        "全屏新增锁定按钮（屏幕中间偏右），锁后防误触进度条",
+                        "全屏播放时控制条 3 秒无操作自动隐藏",
+                        "全屏强制横屏，退出后自动恢复竖屏",
+                        "方向跟随系统锁定：系统锁方向后不再乱转",
+                        "修复 Android 16 前台服务类型缺失导致的提示异常"
                 }, true));
 
         // ===== 卡片：怎么看直播 =====
