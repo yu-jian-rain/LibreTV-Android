@@ -329,6 +329,8 @@ public class MainActivity extends Activity {
                     if (splash != null) splash.setVisibility(View.GONE);
                 }
                 web.evaluateJavascript(PlaybackBoost.script(), null);
+                // 主页精简：只留搜索
+                web.evaluateJavascript(HomeSlim.script(), null);
 
                 boolean nowLive = url != null && url.contains("/live");
                 if (nowLive != isLive) {
@@ -383,7 +385,12 @@ public class MainActivity extends Activity {
                 View bar = root.getChildAt(1);
                 if (bar != null) bar.setVisibility(View.GONE);
                 applyImmersive(true);
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                // 全屏：强制横屏（无视系统方向锁定）
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                // 添加全屏锁定按钮
+                showLockButton(true);
+                // 控制条 3 秒自动隐藏
+                web.evaluateJavascript(FullscreenControls.enableScript(), null);
             }
 
             @Override
@@ -424,6 +431,7 @@ public class MainActivity extends Activity {
 
     private void exitFullscreenInternal() {
         isFullscreen = false;
+        showLockButton(false);
         if (fullscreenContainer != null) {
             fullscreenContainer.removeAllViews();
             try { root.removeView(fullscreenContainer); } catch (Throwable ignored) { }
@@ -436,8 +444,87 @@ public class MainActivity extends Activity {
         View bar = root.getChildAt(1);
         if (bar != null) bar.setVisibility(View.VISIBLE);
         applyImmersive(false);
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+        // 退出全屏：恢复竖屏（固定竖屏，不随传感器乱转）
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        // 恢复控制条常显
+        if (web != null) {
+            try { web.evaluateJavascript(FullscreenControls.disableScript(), null); }
+            catch (Throwable ignored) { }
+        }
     }
+
+    // ---------------------------------------------------------------- 全屏锁定
+
+    /** 全屏锁定按钮：屏幕中间偏右，锁住后屏蔽触摸防误触进度条 */
+    private TextView lockBtn;
+    private boolean screenLocked = false;
+
+    private void showLockButton(boolean show) {
+        if (fullscreenContainer == null) return;
+        if (!show) {
+            if (lockBtn != null) {
+                try { fullscreenContainer.removeView(lockBtn); } catch (Throwable ignored) { }
+            }
+            screenLocked = false;
+            return;
+        }
+        if (lockBtn == null) {
+            lockBtn = new TextView(this);
+            lockBtn.setText("锁");
+            lockBtn.setTextColor(0xFFFFFFFF);
+            lockBtn.setTextSize(16);
+            lockBtn.setGravity(Gravity.CENTER);
+            lockBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setColor(0x99000000);
+            lockBtn.setBackground(bg);
+            lockBtn.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { toggleScreenLock(); }
+            });
+        }
+        // 位置：屏幕中间偏右
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44));
+        lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        lp.rightMargin = dp(12);
+        fullscreenContainer.addView(lockBtn, lp);
+    }
+
+    private void toggleScreenLock() {
+        screenLocked = !screenLocked;
+        if (screenLocked) {
+            lockBtn.setText("已锁");
+            lockBtn.setTextSize(11);
+            // 全屏透明遮罩：吃掉所有触摸，防止误触进度条
+            if (touchShield == null) {
+                touchShield = new View(this);
+                touchShield.setBackgroundColor(0x00000000);
+                touchShield.setOnTouchListener(new View.OnTouchListener() {
+                    public boolean onTouch(View v, android.view.MotionEvent ev) {
+                        return true;   // 消费掉，不透传
+                    }
+                });
+            }
+            // 加到按钮下面一层（index 0），否则会盖住解锁按钮
+            fullscreenContainer.addView(touchShield, 0, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            // 按钮提到最上层
+            if (lockBtn != null) {
+                try {
+                    fullscreenContainer.removeView(lockBtn);
+                    fullscreenContainer.addView(lockBtn);
+                } catch (Throwable ignored) { }
+            }
+            Toast.makeText(this, "已锁定屏幕，点右侧按钮解锁", Toast.LENGTH_SHORT).show();
+        } else {
+            lockBtn.setText("锁");
+            if (touchShield != null) {
+                try { fullscreenContainer.removeView(touchShield); } catch (Throwable ignored) { }
+            }
+        }
+    }
+
+    private View touchShield;
 
     /** 沉浸式：隐藏/恢复状态栏与导航栏（兼容 Android 15/16） */
     private void applyImmersive(boolean on) {
