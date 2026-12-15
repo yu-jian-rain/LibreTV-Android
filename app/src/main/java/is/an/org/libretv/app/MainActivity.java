@@ -369,8 +369,14 @@ public class MainActivity extends Activity {
 
                 // 全屏容器盖住一切（含底部栏）
                 if (fullscreenContainer == null) {
-                    fullscreenContainer = new FrameLayout(MainActivity.this);
+                    fullscreenContainer = new LockableFrameLayout(MainActivity.this);
                     fullscreenContainer.setBackgroundColor(0xFF000000);
+                    ((LockableFrameLayout) fullscreenContainer).setOnLockedTouch(new Runnable() {
+                        public void run() {
+                            Toast.makeText(MainActivity.this,
+                                    "屏幕已锁定，点右侧图标解锁", Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 }
                 fullscreenContainer.removeAllViews();
                 fullscreenContainer.addView(view, new FrameLayout.LayoutParams(
@@ -466,61 +472,54 @@ public class MainActivity extends Activity {
                 try { fullscreenContainer.removeView(lockBtn); } catch (Throwable ignored) { }
             }
             screenLocked = false;
+            if (fullscreenContainer instanceof LockableFrameLayout) {
+                ((LockableFrameLayout) fullscreenContainer).setLocked(false);
+                ((LockableFrameLayout) fullscreenContainer).setUnlockButton(null);
+            }
             return;
         }
         if (lockBtn == null) {
             lockBtn = new TextView(this);
-            lockBtn.setText("锁");
+            lockBtn.setText("🔒");
             lockBtn.setTextColor(0xFFFFFFFF);
-            lockBtn.setTextSize(16);
+            lockBtn.setTextSize(20);
             lockBtn.setGravity(Gravity.CENTER);
-            lockBtn.setTypeface(Typeface.DEFAULT_BOLD);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(0x99000000);
-            lockBtn.setBackground(bg);
+            lockBtn.setBackground(makeRoundBg(0xAA000000, 22));
             lockBtn.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { toggleScreenLock(); }
             });
+            // 强制在最上层（z-order 最可靠）
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                lockBtn.setElevation(100f);
+                lockBtn.setTranslationZ(100f);
+            }
         }
-        // 位置：屏幕中间偏右
+        // 位置：屏幕右侧，垂直居中
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44));
         lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-        lp.rightMargin = dp(12);
+        lp.rightMargin = dp(14);
         fullscreenContainer.addView(lockBtn, lp);
+    }
+
+    private GradientDrawable makeRoundBg(int color, int radiusPx) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(color);
+        return bg;
     }
 
     private void toggleScreenLock() {
         screenLocked = !screenLocked;
+        if (fullscreenContainer instanceof LockableFrameLayout) {
+            LockableFrameLayout lf = (LockableFrameLayout) fullscreenContainer;
+            lf.setLocked(screenLocked);
+            lf.setUnlockButton(screenLocked ? lockBtn : null);
+        }
         if (screenLocked) {
-            lockBtn.setText("已锁");
-            lockBtn.setTextSize(11);
-            // 全屏透明遮罩：吃掉所有触摸，防止误触进度条
-            if (touchShield == null) {
-                touchShield = new View(this);
-                touchShield.setBackgroundColor(0x00000000);
-                touchShield.setOnTouchListener(new View.OnTouchListener() {
-                    public boolean onTouch(View v, android.view.MotionEvent ev) {
-                        return true;   // 消费掉，不透传
-                    }
-                });
-            }
-            // 加到按钮下面一层（index 0），否则会盖住解锁按钮
-            fullscreenContainer.addView(touchShield, 0, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            // 按钮提到最上层
-            if (lockBtn != null) {
-                try {
-                    fullscreenContainer.removeView(lockBtn);
-                    fullscreenContainer.addView(lockBtn);
-                } catch (Throwable ignored) { }
-            }
-            Toast.makeText(this, "已锁定屏幕，点右侧按钮解锁", Toast.LENGTH_SHORT).show();
+            lockBtn.setText("🔓");
+            lockBtn.bringToFront();
         } else {
-            lockBtn.setText("锁");
-            if (touchShield != null) {
-                try { fullscreenContainer.removeView(touchShield); } catch (Throwable ignored) { }
-            }
+            lockBtn.setText("🔒");
         }
     }
 
