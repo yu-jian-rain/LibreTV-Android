@@ -73,7 +73,13 @@ public class NodeService extends Service {
              .setContentText("本地服务运行中")
              .setSmallIcon(android.R.drawable.stat_sys_download_done)
              .setOngoing(true);
-            startForeground(NOTIF_ID, b.build());
+            // Android 10+ 需要显式传 foregroundServiceType（targetSdk 34+ 强制）
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIF_ID, b.build(),
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(NOTIF_ID, b.build());
+            }
         } catch (Throwable t) {
             Log.w(TAG, "startForeground 失败: " + t);
         }
