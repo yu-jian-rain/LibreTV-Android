@@ -14,6 +14,7 @@ import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -47,11 +48,13 @@ public final class UpdateChecker {
             "https://api.github.com/repos/" + REPO + "/releases/latest";
 
     // 与公告页一致的主题色
+    private static final int C_BG     = 0xFF0B101A;
     private static final int C_CARD   = 0xFF0D141F;
     private static final int C_LINE   = 0xFF223045;
     private static final int C_CONTENT= 0xFFE6F2FF;
     private static final int C_MUTED  = 0xFF8599B2;
     private static final int C_ACCENT = 0xFF00B8E6;
+    private static final int C_FAINT  = 0xFF7A8CA6;
 
     private static boolean sChecked = false;
 
@@ -70,11 +73,15 @@ public final class UpdateChecker {
                     if (rel == null) return;
                     if (!isNewer(rel.tag, cur)) return;
 
-                    final Context app = ctx.getApplicationContext();
+                    // 必须用 Activity 的 context 弹窗；application context 无窗口 token
                     final String curF = cur;
                     new Handler(Looper.getMainLooper()).post(new Runnable() {
                         public void run() {
-                            showDialog(app, curF, rel);
+                            if (ctx instanceof android.app.Activity) {
+                                android.app.Activity a = (android.app.Activity) ctx;
+                                if (a.isFinishing() || a.isDestroyed()) return;
+                            }
+                            showDialog(ctx, curF, rel);
                         }
                     });
                 } catch (Throwable t) {
@@ -177,17 +184,27 @@ public final class UpdateChecker {
 
     // ---------------------------------------------------------------- 弹窗
 
+    /**
+     * 自绘深色弹窗（不使用 AlertDialog 的默认浅色背景），
+     * 配色与原版一致：bg #0B101A / card #0D141F / line #223045 / accent #00B8E6。
+     */
     private static void showDialog(final Context ctx, String cur, final Release rel) {
         try {
+            final android.app.Dialog dlg = new android.app.Dialog(ctx);
+            dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+            // 根容器：18dp 圆角深色卡片
             LinearLayout box = new LinearLayout(ctx);
             box.setOrientation(LinearLayout.VERTICAL);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(C_CARD);
+            bg.setColor(C_BG);
             bg.setCornerRadius(dp(ctx, 14));
+            bg.setStroke(dp(ctx, 1), C_LINE);
             box.setBackground(bg);
-            int p = dp(ctx, 18);
+            int p = dp(ctx, 20);
             box.setPadding(p, p, p, p);
 
+            // 标题
             TextView title = new TextView(ctx);
             title.setText("发现新版本");
             title.setTextColor(C_CONTENT);
@@ -195,6 +212,7 @@ public final class UpdateChecker {
             title.setTypeface(Typeface.DEFAULT_BOLD);
             box.addView(title);
 
+            // 版本号
             TextView ver = new TextView(ctx);
             ver.setText(cur + "  →  " + rel.tag);
             ver.setTextColor(C_ACCENT);
@@ -202,41 +220,104 @@ public final class UpdateChecker {
             ver.setPadding(0, dp(ctx, 6), 0, dp(ctx, 12));
             box.addView(ver);
 
+            // 分隔线
+            View line = new View(ctx);
+            line.setBackgroundColor(C_LINE);
+            LinearLayout.LayoutParams lpLine = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(ctx, 1) / 2));
+            box.addView(line, lpLine);
+
+            // 更新内容
             TextView notes = new TextView(ctx);
             String body = rel.notes == null ? "" : rel.notes.trim();
             if (body.length() > 600) body = body.substring(0, 600) + "…";
             notes.setText(body.length() == 0 ? "（无更新说明）" : body);
-            notes.setTextColor(C_MUTED);
+            notes.setTextColor(C_CONTENT);
             notes.setTextSize(13);
             notes.setLineSpacing(dp(ctx, 2), 1f);
-            box.addView(notes);
+            LinearLayout.LayoutParams lpNotes = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpNotes.topMargin = dp(ctx, 12);
+            lpNotes.bottomMargin = dp(ctx, 4);
+            box.addView(notes, lpNotes);
 
+            // 安装包大小
             if (rel.apkSize > 0) {
                 TextView sz = new TextView(ctx);
                 sz.setText("安装包大小：" + (rel.apkSize / 1024 / 1024) + " MB");
                 sz.setTextColor(C_MUTED);
-                sz.setTextSize(12);
-                sz.setPadding(0, dp(ctx, 10), 0, 0);
-                box.addView(sz);
+                sz.setTextSize(11);
+                LinearLayout.LayoutParams lpSz = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                lpSz.topMargin = dp(ctx, 6);
+                box.addView(sz, lpSz);
             }
 
-            new AlertDialog.Builder(ctx)
-                    .setView(box)
-                    .setPositiveButton("前往下载", new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface d, int w) {
-                            openUrl(ctx, rel.apkUrl.length() > 0 ? rel.apkUrl : rel.htmlUrl);
-                        }
-                    })
-                    .setNeutralButton("查看发布页", new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface d, int w) {
-                            openUrl(ctx, rel.htmlUrl);
-                        }
-                    })
-                    .setNegativeButton("暂不更新", null)
-                    .show();
+            // 按钮行
+            LinearLayout bar = new LinearLayout(ctx);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setPadding(0, dp(ctx, 18), 0, 0);
+
+            TextView btnLater = makeButton(ctx, "暂不更新", false);
+            btnLater.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { dlg.dismiss(); }
+            });
+
+            TextView btnDown = makeButton(ctx, "前往下载", true);
+            btnDown.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    dlg.dismiss();
+                    openUrl(ctx, rel.apkUrl.length() > 0 ? rel.apkUrl : rel.htmlUrl);
+                }
+            });
+
+            LinearLayout.LayoutParams lpBtn = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            bar.addView(btnLater, lpBtn);
+            LinearLayout.LayoutParams lpBtn2 = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lpBtn2.leftMargin = dp(ctx, 10);
+            bar.addView(btnDown, lpBtn2);
+
+            box.addView(bar);
+
+            dlg.setContentView(box);
+            // 窗口：去圆角阴影、深色背景，宽度约 90%
+            android.view.Window w = dlg.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+                w.setLayout((int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.88),
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            dlg.show();
         } catch (Throwable t) {
             android.util.Log.i(TAG, "弹窗失败: " + t);
         }
+    }
+
+    /** 深色弹窗内的按钮：主按钮实心 accent，副按钮描边 */
+    private static TextView makeButton(Context ctx, String text, boolean primary) {
+        TextView b = new TextView(ctx);
+        b.setText(text);
+        b.setTextSize(14);
+        b.setGravity(Gravity.CENTER);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(dp(ctx, 8), dp(ctx, 11), dp(ctx, 8), dp(ctx, 11));
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(ctx, 10));
+        if (primary) {
+            bg.setColor(C_ACCENT);
+            b.setTextColor(0xFF03131A);
+        } else {
+            bg.setColor(0x00000000);
+            bg.setStroke(dp(ctx, 1), C_LINE);
+            b.setTextColor(C_CONTENT);
+        }
+        b.setBackground(bg);
+        return b;
     }
 
     private static void openUrl(Context ctx, String url) {
